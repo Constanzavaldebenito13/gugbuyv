@@ -1,0 +1,18 @@
+# Compilados de Maven
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+nbproject/
+.settings/
+.classpath
+.project
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Credenciales locales (si se usa un archivo aparte)
+*.local.properties
