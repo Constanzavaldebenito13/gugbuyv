@@ -1,0 +1,77 @@
+/* Hoja de estilos propia de la Fonda San Belarmino. */
+
+.raiz {
+    -fx-font-size: 13px;
+    -fx-background-color: #faf7f2;
+}
+
+.encabezado {
+    -fx-background-color: #0b3d91;
+    -fx-padding: 12 16 12 16;
+    -fx-border-color: transparent transparent #d52b1e transparent;
+    -fx-border-width: 0 0 4 0;
+}
+
+.titulo {
+    -fx-text-fill: white;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.subtitulo, .origen {
+    -fx-text-fill: #dbe4f5;
+}
+
+.titulo-seccion {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0b3d91;
+}
+
+.subtitulo-panel {
+    -fx-font-weight: bold;
+}
+
+.panel-lateral {
+    -fx-background-color: #f1ece3;
+}
+
+.panel-tipo {
+    -fx-background-color: #f1ece3;
+    -fx-background-radius: 6;
+    -fx-padding: 10;
+}
+
+.boton-principal {
+    -fx-background-color: #0b3d91;
+    -fx-text-fill: white;
+}
+
+.boton-peligro {
+    -fx-background-color: #d52b1e;
+    -fx-text-fill: white;
+}
+
+.conteo, .resumen {
+    -fx-text-fill: #555555;
+}
+
+.pie {
+    -fx-padding: 6 12 10 12;
+    -fx-background-color: #ece6da;
+}
+
+.mensaje-ok {
+    -fx-text-fill: #1f6f2b;
+}
+
+.mensaje-error {
+    -fx-text-fill: #b3261e;
+}
+
+/* Se agrega por código a los campos con error de validación. */
+.campo-error {
+    -fx-border-color: #b3261e;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 3;
+}
