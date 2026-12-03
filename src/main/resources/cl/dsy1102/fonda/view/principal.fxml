@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Vista principal. [IE 2.2.1]
+  - fx:controller apunta a la clase controladora correcta.
+  - Cada componente que el controlador usa tiene fx:id (con prefijo según el
+    control: txt, cmb, tbl, col, btn, lbl, spn) y un @FXML del mismo nombre.
+  - Los botones declaran su manejador con onAction="#metodo".
+  Se puede abrir y editar con Scene Builder.
+-->
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="cl.dsy1102.fonda.controller.PrincipalController"
+            prefWidth="1080" prefHeight="660" styleClass="raiz">
+
+    <top>
+        <HBox styleClass="encabezado" alignment="CENTER_LEFT" spacing="12">
+            <VBox spacing="2">
+                <Label text="Fonda San Belarmino" styleClass="titulo"/>
+                <Label text="Gestión de bebidas · Fiestas Patrias" styleClass="subtitulo"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="lblOrigen" styleClass="origen" text="Datos: —"/>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox spacing="8">
+            <padding><Insets top="12" right="8" bottom="8" left="12"/></padding>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <TextField fx:id="txtBuscar" promptText="Buscar por nombre, código o proveedor…"
+                           HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="cmbFiltroEstado" prefWidth="170"/>
+                <Button text="Limpiar" onAction="#onLimpiarFiltro"/>
+            </HBox>
+
+            <TableView fx:id="tblBebidas" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colCodigo" text="Código" prefWidth="82"/>
+                    <TableColumn fx:id="colNombre" text="Nombre" prefWidth="178"/>
+                    <TableColumn fx:id="colTipo" text="Tipo" prefWidth="92"/>
+                    <TableColumn fx:id="colProveedor" text="Proveedor" prefWidth="160"/>
+                    <TableColumn fx:id="colStock" text="Stock" prefWidth="60"/>
+                    <TableColumn fx:id="colEstado" text="Estado" prefWidth="92"/>
+                    <TableColumn fx:id="colPrecio" text="Precio" prefWidth="88"/>
+                </columns>
+            </TableView>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button fx:id="btnNuevo" text="Nueva bebida" onAction="#onNuevo" styleClass="boton-principal"/>
+                <Button fx:id="btnEditar" text="Editar" onAction="#onEditar"/>
+                <Button fx:id="btnEliminar" text="Eliminar" onAction="#onEliminar" styleClass="boton-peligro"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblConteo" styleClass="conteo"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <right>
+        <VBox spacing="8" prefWidth="290" styleClass="panel-lateral">
+            <padding><Insets top="12" right="12" bottom="8" left="8"/></padding>
+
+            <Label text="Ficha de la bebida" styleClass="titulo-seccion"/>
+            <TextArea fx:id="txtDetalle" editable="false" wrapText="true" VBox.vgrow="ALWAYS"/>
+
+            <Separator/>
+            <Label text="Estado" styleClass="titulo-seccion"/>
+            <Button fx:id="btnAvanzarEstado" text="Avanzar estado" onAction="#onAvanzarEstado"
+                    maxWidth="Infinity"/>
+
+            <Separator/>
+            <Label text="Venta" styleClass="titulo-seccion"/>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Unidades"/>
+                <Spinner fx:id="spnUnidades" prefWidth="80" editable="true"/>
+                <Button fx:id="btnVender" text="Vender" onAction="#onVender" styleClass="boton-principal"
+                        HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            </HBox>
+        </VBox>
+    </right>
+
+    <bottom>
+        <VBox styleClass="pie" spacing="2">
+            <Label fx:id="lblMensaje" wrapText="true"/>
+            <Label fx:id="lblResumen" styleClass="resumen"/>
+        </VBox>
+    </bottom>
+</BorderPane>
