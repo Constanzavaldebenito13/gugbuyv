@@ -24,6 +24,7 @@
         <!-- [IE 2.1.1] JDK 21 LTS. La version mayor de JavaFX coincide con la del JDK. -->
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.6</javafx.version>
+        <mysql.version>9.1.0</mysql.version>
     </properties>
 
     <dependencies>
@@ -39,6 +40,13 @@
             <version>${javafx.version}</version>
         </dependency>
 
+        <!-- [IE 3.1.1] Biblioteca de conectividad: controlador JDBC de MySQL.
+             Maven lo descarga y lo deja en el classpath; no se copian .jar a mano. -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.version}</version>
+        </dependency>
     </dependencies>
 
     <build>
