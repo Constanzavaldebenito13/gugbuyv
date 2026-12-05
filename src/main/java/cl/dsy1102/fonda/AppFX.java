@@ -2,8 +2,11 @@ package cl.dsy1102.fonda;
 
 import cl.dsy1102.fonda.controller.PrincipalController;
 import cl.dsy1102.fonda.dao.BebidaDaoMemoria;
+import cl.dsy1102.fonda.dao.BebidaDaoMySQL;
+import cl.dsy1102.fonda.dao.ConexionBD;
 import cl.dsy1102.fonda.dao.PersistenciaException;
 import cl.dsy1102.fonda.dao.ProveedorDaoMemoria;
+import cl.dsy1102.fonda.dao.ProveedorDaoMySQL;
 import cl.dsy1102.fonda.repository.FondaRepository;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -31,9 +34,20 @@ public class AppFX extends Application {
         FondaRepository repositorio;
         String origenDatos;
 
-        // Por ahora los datos viven en memoria; la base de datos se conecta despues.
-        repositorio = new FondaRepository(new BebidaDaoMemoria(), new ProveedorDaoMemoria());
-        origenDatos = "memoria";
+        // [IE 3.4.1] Cambiar la persistencia es cambiar esta decisión: el
+        // repositorio y los controladores no se enteran.
+        if (ConexionBD.probarConexion()) {
+            repositorio = new FondaRepository(new BebidaDaoMySQL(), new ProveedorDaoMySQL());
+            origenDatos = "MySQL";
+        } else {
+            repositorio = new FondaRepository(new BebidaDaoMemoria(), new ProveedorDaoMemoria());
+            origenDatos = "memoria (sin base de datos)";
+            mostrarAviso("Sin conexión a MySQL",
+                    "No fue posible conectar con la base de datos.\n"
+                    + "La aplicación trabajará con datos de ejemplo en memoria: "
+                    + "los cambios se perderán al cerrarla.\n\n"
+                    + "Revisa que MySQL esté iniciado y los datos de ConexionBD.");
+        }
 
         try {
             repositorio.cargar();
