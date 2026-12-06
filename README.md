@@ -14,7 +14,9 @@ La Fonda San Belarmino administra las bebidas que vende en Fiestas Patrias:
 - Buscar en tiempo real por nombre, código o proveedor, y filtrar por estado.
 - Mover cada bebida por sus estados: **En bodega → En barra → Agotada**.
 - Vender respetando el control de consumo responsable (venta restringida y máximo 3 unidades por cliente).
+- Registrar un proveedor nuevo desde el mismo formulario de la bebida (RF1).
 - Guardar todo en MySQL. Si no hay conexión, avisa y trabaja con datos de ejemplo en memoria.
+- Aplicar las **ocho variantes** de la EFT (R1–R4 e I1–I4), que se activan o desactivan en `variantes.properties`.
 
 ## Cómo está organizado
 
@@ -22,19 +24,24 @@ La Fonda San Belarmino administra las bebidas que vende en Fiestas Patrias:
 src/main/java/cl/dsy1102/fonda/
 ├── AppFX.java                 clase de inicio: arma repositorio + DAO y abre la vista
 ├── Launcher.java              para ejecutar con el botón Run del IDE
+├── config/Variantes.java      lee qué variantes (R1–R4, I1–I4) están activas
 ├── model/                     Modelo: Bebida, BebidaAlcoholica, BebidaSinAlcohol,
 │                              ConsumoResponsable, Proveedor, EstadoBebida, ValidacionException
 ├── repository/                FondaRepository: única puerta de entrada para los controladores
 ├── dao/                       BebidaDao (interfaz), BebidaDaoMySQL, BebidaDaoMemoria,
 │                              ProveedorDao…, ConexionBD, PersistenciaException
-└── controller/                PrincipalController, FormularioBebidaController
-src/main/resources/cl/dsy1102/fonda/view/
-├── principal.fxml             vista principal
-├── formulario-bebida.fxml     vista secundaria (modal)
-└── estilos.css
+└── controller/                PrincipalController, FormularioBebidaController, GuardadoBebida
+src/main/resources/cl/dsy1102/fonda/
+├── variantes.properties       activar o desactivar cada variante
+└── view/
+    ├── principal.fxml         vista principal
+    ├── formulario-bebida.fxml vista secundaria (modal)
+    ├── estilos.css            hoja de estilos propia (RF7) + estilos por estado (I2)
+    └── tema-fonda.css         colores del contexto (I1)
 sql/01_mysql.sql               creación de la BD, usuario y datos de prueba
 docs/
 ├── GUIA-RUBRICA.md            ★ cada indicador grupal: qué pide y dónde está en el código
+├── GUIA-VARIANTES.md          ★ RF1–RF8 y las variantes R1–R4 / I1–I4
 ├── GUIA-DEFENSA.md            ★ cada indicador individual: qué explicar y preguntas típicas
 ├── modelo-datos.md            diagrama de clases, modelo ER y normalización
 └── capturas/                  pantallas de la aplicación
@@ -91,6 +98,23 @@ Si MySQL no está disponible, la aplicación lo avisa y abre igual con los datos
 | IE 3.6.1 Control de versiones | `git log`, `.gitignore` |
 
 El detalle, con fragmentos de código y los errores que bajan cada nivel, está en [`docs/GUIA-RUBRICA.md`](docs/GUIA-RUBRICA.md).
+
+## Variantes (R1–R4 e I1–I4)
+
+A cada pareja se le sortea una regla de negocio y un requisito de interfaz. Este proyecto los tiene todos programados; se activan en `src/main/resources/cl/dsy1102/fonda/variantes.properties`.
+
+| Variante | En la Fonda |
+|---|---|
+| R1 Avance de estado | Una bebida *Agotada* no se edita ni se elimina. |
+| R2 Límite por entidad | Máximo 3 bebidas por proveedor. |
+| R3 Capacidad por tipo | Máximo 4 alcohólicas y 4 sin alcohol no agotadas. |
+| R4 Descuento por cantidad | −10 % a cada bebida de un proveedor con 3 o más. |
+| I1 Tema | Colores de fonda dieciochera (`tema-fonda.css`). |
+| I2 Estado en la tabla | Fila amarilla (bodega), verde (barra) o gris (agotada). |
+| I3 Filtro por tipo | Selector Todos / Alcohólica / Sin alcohol, combinado con la búsqueda. |
+| I4 Indicadores | Cantidad de bebidas y suma de precios, siempre visibles arriba. |
+
+Detalle y código de cada una en [`docs/GUIA-VARIANTES.md`](docs/GUIA-VARIANTES.md). La captura de arriba se tomó con las ocho activas y una tercera bebida de Viña Los Aromos registrada, por eso sus precios aparecen con el 10 % de descuento (R4).
 
 ## Entrega del ZIP con historial
 

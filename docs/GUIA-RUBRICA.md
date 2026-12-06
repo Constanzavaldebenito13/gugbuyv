@@ -37,7 +37,7 @@ En IntelliJ IDEA: *Edit → Find → Find in Files* y busca `[IE 3.3.1]`.
 | [IE 3.4.1 DAO concreto con BD](#ie-341-dao-concreto-con-conectividad-a-base-de-datos) | 2 % | `dao/BebidaDaoMySQL`, `AppFX` |
 | [IE 3.6.1 Flujo colaborativo Git](#ie-361-flujo-colaborativo-y-control-de-versiones) | 2 % | `git log`, `.gitignore` |
 
-La defensa individual (Anexo 2, 60 %) está en [`GUIA-DEFENSA.md`](GUIA-DEFENSA.md).
+La defensa individual (Anexo 2, 60 %) está en [`GUIA-DEFENSA.md`](GUIA-DEFENSA.md). Los requisitos funcionales RF1–RF8 y las variantes R1–R4 / I1–I4 están en [`GUIA-VARIANTES.md`](GUIA-VARIANTES.md).
 
 ---
 
@@ -153,11 +153,11 @@ Gracias a la referencia, la tabla puede mostrar `bebida.getProveedor().getNombre
 ```java
 // FondaRepository.valorizarInventario(): no pregunta el tipo, cada objeto responde a su manera
 for (Bebida bebida : bebidas) {
-    total += bebida.calcularPrecio() * bebida.getStock();
+    total += bebida.calcularPrecioFinal() * bebida.getStock();
 }
 ```
 
-Se observa en la aplicación: la columna **Precio** de la tabla, la **ficha** del panel derecho y el **inventario valorizado** del pie.
+Se observa en la aplicación: la columna **Precio** de la tabla, la **ficha** del panel derecho y el **inventario valorizado** del pie. (`calcularPrecioFinal()` llama al `calcularPrecio()` polimórfico y le resta el descuento R4 si corresponde.)
 
 **Excepciones**
 
@@ -195,6 +195,7 @@ try {
 | `Set<String>` (`HashSet`) | Los códigos no se repiten; `contains` es directo para detectar duplicados (C5). |
 | `Map<Integer, Proveedor>` (`LinkedHashMap`) | Acceso por id y conserva el orden en que llegaron. |
 | `Map<EstadoBebida, Integer>` (`EnumMap`) | Conteo por estado, recorrido en el orden del enum. |
+| `Map<Proveedor, Integer>` (`HashMap`) | Bebidas por proveedor para el descuento por cantidad (R4). Funciona porque `Proveedor` redefine `equals` y `hashCode`. |
 | `ObservableList`, `FilteredList`, `SortedList` | En el controlador, para la tabla (IE 2.5.1). |
 
 Operaciones de la API: `add`, `set`, `indexOf`, `contains`, `removeIf`, `merge`, `put`, `values`, `setAll`.
@@ -304,6 +305,8 @@ ventana.showAndWait();                               // espera a que se cierre
 return formulario.getResultado();                    // dato de vuelta
 ```
 
+**Guardado sin cerrar el formulario:** el controlador principal también le pasa **qué hacer al guardar** (`repositorio::agregar` o `repositorio::actualizar`) mediante la interfaz funcional `GuardadoBebida`. Si el repositorio rechaza la bebida (código repetido, límite R2, capacidad R3, error de BD), el formulario muestra el motivo en su ventana y conserva lo escrito.
+
 **Validación** (`FormularioBebidaController.onGuardar`):
 
 - Revisa **todos** los campos y junta los errores en una lista, en vez de detenerse en el primero.
@@ -356,7 +359,9 @@ public class FondaRepository {
 | Eliminar | Pide confirmación; desaparece de la tabla y de la BD (con sus datos propios). |
 | Avanzar estado | Bodega → Barra → Agotada; sin stock no puede ir a barra. |
 | Vender | Solo *En barra*; respeta venta restringida y límite de 3; si llega a 0 pasa a *Agotada*. |
-| Filtrar | En tiempo real, por texto y estado. |
+| Filtrar | En tiempo real, por texto, tipo y estado. |
+| Registrar con proveedor nuevo | El proveedor se inserta primero y la bebida queda asociada a él (RF1). |
+| Variantes R1–R4 | Cada rechazo se informa con su motivo; el descuento R4 aparece y desaparece al cambiar la cantidad de bebidas del proveedor. |
 | Sin conexión | Aviso al iniciar y trabajo en memoria, sin cerrarse. |
 
 **Errores que bajan el nivel:** un flujo que funciona en memoria pero no se guarda en la BD (60 %); excepciones sin capturar en la consola al usar la aplicación (30 %).

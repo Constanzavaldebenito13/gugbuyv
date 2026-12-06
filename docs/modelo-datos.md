@@ -22,7 +22,9 @@ classDiagram
         +descontarStock(int unidades) void
         +calcularTotal(int unidades) double
         +calcularTotal(int unidades, double porcentajeDescuento) double
+        -double porcentajeDescuento
         +calcularPrecio()* double
+        +calcularPrecioFinal() double
         +getTipo()* String
         +obtenerDetalle()* String
     }
@@ -90,6 +92,18 @@ classDiagram
         +vender(String codigo, int unidades) double
         +contarPorEstado() Map~EstadoBebida, Integer~
         +valorizarInventario() double
+        +sumarPrecios() double
+        +estaBloqueada(Bebida) boolean
+        -validarLimitePorProveedor() void
+        -validarCapacidadPorTipo() void
+        -recalcularDescuentos() void
+    }
+
+    class Variantes {
+        +cargar()$ Variantes
+        +r1AvanceEstado() boolean
+        +r2MaximoPorProveedor() int
+        +i2EstadoEnTabla() boolean
     }
 
     Bebida <|-- BebidaAlcoholica
@@ -100,6 +114,7 @@ classDiagram
     BebidaDao <|.. BebidaDaoMySQL
     BebidaDao <|.. BebidaDaoMemoria
     FondaRepository --> BebidaDao
+    FondaRepository --> Variantes
     FondaRepository o-- "*" Bebida
     PrincipalController --> FondaRepository
     PrincipalController ..> FormularioBebidaController : abre y transfiere datos
@@ -153,6 +168,7 @@ erDiagram
 | Referencia `bebida.proveedor` | FK `proveedor_id` | En Java se guarda el objeto; en la BD, su id. |
 | `EstadoBebida` (enum) | `VARCHAR` + `CHECK` | Se guarda `name()` y se lee con `EstadoBebida.desdeNombre(...)`. |
 | `ConsumoResponsable.ventaRestringida` | columna en `bebida_alcoholica` | El dato de la interfaz se persiste en la tabla de la clase que la implementa. |
+| `Bebida.porcentajeDescuento` (R4) | no se guarda | Depende de cuántas bebidas tiene el proveedor: se recalcula al cargar y tras cada operación. |
 
 ### Por qué está en 3FN
 
