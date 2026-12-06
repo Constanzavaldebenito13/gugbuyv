@@ -30,6 +30,11 @@ public abstract class Bebida {
     private EstadoBebida estado;
     private Proveedor proveedor;      // colaboración entre objetos (C4)
 
+    // [R4] Lo marca el repositorio cuando el proveedor tiene 3 o más bebidas.
+    // No se guarda en la BD: depende de cuántas bebidas tiene el proveedor
+    // y se recalcula después de cada operación.
+    private double porcentajeDescuento;
+
     /**
      * Constructor para una bebida nueva: siempre parte en el estado inicial.
      */
@@ -128,6 +133,18 @@ public abstract class Bebida {
         this.estado = estado;
     }
 
+    public double getPorcentajeDescuento() {
+        return porcentajeDescuento;
+    }
+
+    /** [R4] Lo usa FondaRepository al recalcular los descuentos por cantidad. */
+    public void setPorcentajeDescuento(double porcentajeDescuento) {
+        if (porcentajeDescuento < 0 || porcentajeDescuento > 50) {
+            throw new ValidacionException("descuento", "El descuento debe estar entre 0 y 50 %.");
+        }
+        this.porcentajeDescuento = porcentajeDescuento;
+    }
+
     public Proveedor getProveedor() {
         return proveedor;
     }
@@ -186,7 +203,7 @@ public abstract class Bebida {
         if (porcentajeDescuento < 0 || porcentajeDescuento > 50) {
             throw new ValidacionException("descuento", "El descuento debe estar entre 0 y 50 %.");
         }
-        double bruto = calcularPrecio() * unidades;
+        double bruto = calcularPrecioFinal() * unidades;
         return Math.round(bruto * (1 - porcentajeDescuento / 100.0));
     }
 
@@ -194,6 +211,18 @@ public abstract class Bebida {
 
     /** [C2] Cada tipo calcula su precio con su propia regla. */
     public abstract double calcularPrecio();
+
+    /**
+     * Valor calculado que muestra la aplicación: el precio de la regla del
+     * tipo (polimórfico) menos el descuento por cantidad, si corresponde (R4).
+     */
+    public double calcularPrecioFinal() {
+        double precio = calcularPrecio();
+        if (porcentajeDescuento > 0) {
+            precio = Math.round(precio * (1 - porcentajeDescuento / 100.0));
+        }
+        return precio;
+    }
 
     /** Nombre del tipo para mostrarlo en la tabla. */
     public abstract String getTipo();
@@ -210,6 +239,16 @@ public abstract class Bebida {
                 + "\nStock: " + stock + " unidades"
                 + "\nEstado: " + estado
                 + "\nProveedor: " + proveedor;
+    }
+
+    /** Desglose del precio, reutilizado al final de cada ficha. */
+    protected String detallePrecio() {
+        String texto = "\nPrecio según tipo: $" + String.format("%,.0f", calcularPrecio());
+        if (porcentajeDescuento > 0) {
+            texto += "\nDescuento por cantidad: -" + String.format("%.0f", porcentajeDescuento) + " %"
+                    + " (proveedor con 3 o más bebidas)";
+        }
+        return texto + "\nPrecio final: $" + String.format("%,.0f", calcularPrecioFinal());
     }
 
     @Override

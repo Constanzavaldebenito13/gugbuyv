@@ -80,7 +80,7 @@ public class BebidaAlcoholica extends Bebida implements ConsumoResponsable {
                 + "\nCertificada: " + (certificada ? "Sí" : "No (recargo 20 %)")
                 + "\nVenta restringida: " + (ventaRestringida ? "Sí" : "No")
                 + "\nLímite por cliente: " + LIMITE_UNIDADES_POR_CLIENTE + " unidades"
-                + "\nPrecio unitario: $" + String.format("%,.0f", calcularPrecio());
+                + detallePrecio();
     }
 
     // ------------------------------------------------ ConsumoResponsable (C3)

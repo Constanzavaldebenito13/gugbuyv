@@ -80,6 +80,6 @@ public class BebidaSinAlcohol extends Bebida {
                 + "\nAzúcar: " + azucarPorLitro + " g/L"
                 + (azucarPorLitro > LIMITE_AZUCAR ? " (recargo 10 %)" : "")
                 + "\nCon hielo: " + (conHielo ? "Sí (+$300)" : "No")
-                + "\nPrecio unitario: $" + String.format("%,.0f", calcularPrecio());
+                + detallePrecio();
     }
 }
