@@ -1,5 +1,6 @@
 package cl.dsy1102.fonda.controller;
 
+import cl.dsy1102.fonda.config.Variantes;
 import cl.dsy1102.fonda.dao.PersistenciaException;
 import cl.dsy1102.fonda.model.Bebida;
 import cl.dsy1102.fonda.model.EstadoBebida;
@@ -25,6 +26,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TableCell;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
@@ -45,15 +47,23 @@ import java.util.Optional;
  *
  * Arquitectura MVC: este controlador NO conoce la base de datos ni los DAO.
  * Solo conversa con FondaRepository [IE 2.7.1].
+ *
+ * Variantes de interfaz (se activan en variantes.properties):
+ *   I2 configurarFilasPorEstado()   I3 cmbFiltroTipo   I4 lblIndicadores
+ * La I1 (tema) se aplica en AppFX al cargar las hojas de estilo.
  */
 public class PrincipalController {
 
     private static final String VISTA_FORMULARIO = "/cl/dsy1102/fonda/view/formulario-bebida.fxml";
     private static final String TODOS_LOS_ESTADOS = "Todos los estados";
+    private static final String TODOS_LOS_TIPOS = "Todos";
 
     // [IE 2.2.1] Cada atributo @FXML tiene un fx:id igual en principal.fxml.
     @FXML private Label lblOrigen;
+    @FXML private Label lblVariantes;
+    @FXML private Label lblIndicadores;
     @FXML private TextField txtBuscar;
+    @FXML private ComboBox<String> cmbFiltroTipo;
     @FXML private ComboBox<String> cmbFiltroEstado;
     @FXML private TableView<Bebida> tblBebidas;
     @FXML private TableColumn<Bebida, String> colCodigo;
@@ -100,10 +110,15 @@ public class PrincipalController {
         }
         cmbFiltroEstado.setValue(TODOS_LOS_ESTADOS);
 
-        // [IE 2.5.1] Filtrado dinámico: cada tecla y cada cambio del combo
+        // [I3] Selector con "Todos" y cada uno de los tipos.
+        cmbFiltroTipo.getItems().addAll(TODOS_LOS_TIPOS, "Alcohólica", "Sin alcohol");
+        cmbFiltroTipo.setValue(TODOS_LOS_TIPOS);
+
+        // [IE 2.5.1] Filtrado dinámico: cada tecla y cada cambio de un combo
         // vuelven a aplicar el filtro, sin botón "Buscar".
         txtBuscar.textProperty().addListener((obs, anterior, nuevo) -> aplicarFiltro());
         cmbFiltroEstado.valueProperty().addListener((obs, anterior, nuevo) -> aplicarFiltro());
+        cmbFiltroTipo.valueProperty().addListener((obs, anterior, nuevo) -> aplicarFiltro());
 
         tblBebidas.getSelectionModel().selectedItemProperty()
                 .addListener((obs, anterior, seleccionada) -> mostrarSeleccion(seleccionada));
@@ -120,7 +135,54 @@ public class PrincipalController {
     public void inicializarDatos(FondaRepository repositorio, String origenDatos) {
         this.repositorio = repositorio;
         lblOrigen.setText("Datos: " + origenDatos);
+        aplicarVariantesDeInterfaz(repositorio.getVariantes());
         refrescar(null);
+    }
+
+    /** Muestra u oculta los elementos de I2, I3 e I4 según la configuración. */
+    private void aplicarVariantesDeInterfaz(Variantes variantes) {
+        lblVariantes.setText("Variantes activas: " + variantes.resumen());
+
+        cmbFiltroTipo.setVisible(variantes.i3FiltroPorTipo());
+        cmbFiltroTipo.setManaged(variantes.i3FiltroPorTipo());
+
+        lblIndicadores.setVisible(variantes.i4Indicadores());
+        lblIndicadores.setManaged(variantes.i4Indicadores());
+
+        if (variantes.i2EstadoEnTabla()) {
+            configurarFilasPorEstado();
+        }
+    }
+
+    /**
+     * [I2] Estado visible en la tabla: cada fila recibe una clase CSS según
+     * el estado de su bebida (estilos en estilos.css: fila-en-bodega,
+     * fila-en-barra, fila-agotada).
+     */
+    private void configurarFilasPorEstado() {
+        tblBebidas.setRowFactory(tabla -> new TableRow<>() {
+            @Override
+            protected void updateItem(Bebida bebida, boolean vacia) {
+                super.updateItem(bebida, vacia);
+                getStyleClass().removeAll("fila-en-bodega", "fila-en-barra", "fila-agotada");
+                if (vacia || bebida == null) {
+                    return;
+                }
+                switch (bebida.getEstado()) {
+                    case EN_BODEGA:
+                        getStyleClass().add("fila-en-bodega");
+                        break;
+                    case EN_BARRA:
+                        getStyleClass().add("fila-en-barra");
+                        break;
+                    case AGOTADA:
+                        getStyleClass().add("fila-agotada");
+                        break;
+                    default:
+                        break;
+                }
+            }
+        });
     }
 
     private void configurarColumnas() {
@@ -130,8 +192,9 @@ public class PrincipalController {
         colProveedor.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getProveedor().getNombre()));
         colStock.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getStock()));
         colEstado.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().getEstado()));
-        // Precio: polimorfismo en la tabla, cada fila usa la regla de su tipo.
-        colPrecio.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().calcularPrecio()));
+        // Precio: polimorfismo en la tabla, cada fila usa la regla de su tipo
+        // (y el descuento por cantidad si la variante R4 está activa).
+        colPrecio.setCellValueFactory(c -> new SimpleObjectProperty<>(c.getValue().calcularPrecioFinal()));
         colPrecio.setCellFactory(columna -> new TableCell<>() {
             @Override
             protected void updateItem(Number precio, boolean vacia) {
@@ -146,8 +209,12 @@ public class PrincipalController {
     private void aplicarFiltro() {
         String texto = txtBuscar.getText() == null ? "" : txtBuscar.getText().trim().toLowerCase();
         String estado = cmbFiltroEstado.getValue();
+        String tipo = cmbFiltroTipo.getValue();
 
-        bebidasFiltradas.setPredicate(bebida -> coincideTexto(bebida, texto) && coincideEstado(bebida, estado));
+        // [I3] Los criterios se combinan: deben cumplirse todos a la vez.
+        bebidasFiltradas.setPredicate(bebida -> coincideTexto(bebida, texto)
+                && coincideEstado(bebida, estado)
+                && coincideTipo(bebida, tipo));
         actualizarConteo();
     }
 
@@ -166,29 +233,33 @@ public class PrincipalController {
                 || bebida.getEstado().getEtiqueta().equals(estado);
     }
 
+    private boolean coincideTipo(Bebida bebida, String tipo) {
+        return tipo == null || TODOS_LOS_TIPOS.equals(tipo) || bebida.getTipo().equals(tipo);
+    }
+
     @FXML
     private void onLimpiarFiltro(ActionEvent evento) {
         txtBuscar.clear();
         cmbFiltroEstado.setValue(TODOS_LOS_ESTADOS);
+        cmbFiltroTipo.setValue(TODOS_LOS_TIPOS);
     }
 
     // -------------------------------------------------- manejadores de eventos
 
+    /**
+     * El formulario guarda con la acción que le pasamos (repositorio::agregar):
+     * si el repositorio rechaza el registro, el formulario muestra el motivo
+     * y sigue abierto.
+     */
     @FXML
     private void onNuevo(ActionEvent evento) {
-        Bebida nueva = abrirFormulario(null);
+        Bebida nueva = abrirFormulario(null, repositorio::agregar);
         if (nueva == null) {
             return; // el usuario canceló
         }
-        try {
-            repositorio.agregar(nueva);
-            refrescar(nueva.getCodigo());
-            mostrarExito("Bebida " + nueva.getCodigo() + " registrada en estado " + nueva.getEstado() + ".");
-        } catch (ValidacionException e) {
-            mostrarError("No se pudo registrar", e.getMessage());
-        } catch (PersistenciaException e) {
-            mostrarError("Error en la base de datos", e.getMessage());
-        }
+        refrescar(nueva.getCodigo());
+        mostrarExito("Bebida " + nueva.getCodigo() + " registrada en estado " + nueva.getEstado()
+                + " con el proveedor " + nueva.getProveedor().getNombre() + ".");
     }
 
     @FXML
@@ -197,19 +268,16 @@ public class PrincipalController {
         if (seleccionada == null) {
             return;
         }
-        Bebida editada = abrirFormulario(seleccionada);
+        if (repositorio.estaBloqueada(seleccionada)) {   // R1 (el repositorio también lo valida)
+            mostrarError("No se puede editar", seleccionada.getNombre() + " está en el último estado.");
+            return;
+        }
+        Bebida editada = abrirFormulario(seleccionada, repositorio::actualizar);
         if (editada == null) {
             return;
         }
-        try {
-            repositorio.actualizar(editada);
-            refrescar(editada.getCodigo());
-            mostrarExito("Bebida " + editada.getCodigo() + " actualizada.");
-        } catch (ValidacionException e) {
-            mostrarError("No se pudo actualizar", e.getMessage());
-        } catch (PersistenciaException e) {
-            mostrarError("Error en la base de datos", e.getMessage());
-        }
+        refrescar(editada.getCodigo());
+        mostrarExito("Bebida " + editada.getCodigo() + " actualizada.");
     }
 
     @FXML
@@ -277,19 +345,20 @@ public class PrincipalController {
 
     /**
      * [IE 2.6.1] Abre el formulario como ventana modal y le transfiere datos:
-     * la bebida a editar (o null si es nueva), los proveedores y los códigos
-     * ya usados. Al cerrarse, lee el resultado desde su controlador.
+     * la bebida a editar (o null si es nueva), los proveedores, los códigos
+     * ya usados y la acción para guardar. Al cerrarse, lee el resultado
+     * desde su controlador.
      *
      * @return la bebida que armó el formulario, o null si se canceló
      */
-    private Bebida abrirFormulario(Bebida bebidaAEditar) {
+    private Bebida abrirFormulario(Bebida bebidaAEditar, GuardadoBebida accionGuardar) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(VISTA_FORMULARIO));
             Parent raiz = loader.load();
 
             FormularioBebidaController formulario = loader.getController();
             formulario.configurar(bebidaAEditar, repositorio.listarProveedores(),
-                    repositorio.codigosRegistrados());
+                    repositorio.codigosRegistrados(), accionGuardar);
 
             Stage ventana = new Stage();
             ventana.setTitle(bebidaAEditar == null ? "Nueva bebida" : "Editar " + bebidaAEditar.getCodigo());
@@ -331,14 +400,19 @@ public class PrincipalController {
 
     private void mostrarSeleccion(Bebida bebida) {
         boolean haySeleccion = bebida != null;
-        btnEditar.setDisable(!haySeleccion);
-        btnEliminar.setDisable(!haySeleccion);
+        boolean bloqueada = haySeleccion && repositorio != null && repositorio.estaBloqueada(bebida);   // R1
+        btnEditar.setDisable(!haySeleccion || bloqueada);
+        btnEliminar.setDisable(!haySeleccion || bloqueada);
         btnVender.setDisable(!haySeleccion || bebida.getEstado() != EstadoBebida.EN_BARRA);
         btnAvanzarEstado.setDisable(!haySeleccion || !bebida.getEstado().tieneSiguiente());
         spnUnidades.setDisable(!haySeleccion);
 
         if (haySeleccion) {
-            txtDetalle.setText(bebida.obtenerDetalle()); // ficha polimórfica
+            String ficha = bebida.obtenerDetalle(); // ficha polimórfica
+            if (bloqueada) {
+                ficha += "\n\nÚltimo estado: no se puede editar ni eliminar (R1).";
+            }
+            txtDetalle.setText(ficha);
             btnAvanzarEstado.setText(bebida.getEstado().tieneSiguiente()
                     ? "Pasar a «" + bebida.getEstado().siguiente() + "»"
                     : "Último estado");
@@ -359,6 +433,10 @@ public class PrincipalController {
         }
         resumen.append(String.format("|   Inventario valorizado: $%,.0f", repositorio.valorizarInventario()));
         lblResumen.setText(resumen.toString());
+
+        // [I4] Indicadores permanentes: se recalculan después de cada operación.
+        lblIndicadores.setText(String.format("Bebidas registradas: %d   ·   Suma de precios: $%,.0f",
+                repositorio.listar().size(), repositorio.sumarPrecios()));
     }
 
     private void mostrarExito(String mensaje) {

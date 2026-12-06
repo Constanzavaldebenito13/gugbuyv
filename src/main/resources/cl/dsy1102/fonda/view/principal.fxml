@@ -35,7 +35,12 @@
                 <Label text="Gestión de bebidas · Fiestas Patrias" styleClass="subtitulo"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="lblOrigen" styleClass="origen" text="Datos: —"/>
+            <VBox spacing="2" alignment="CENTER_RIGHT">
+                <!-- [I4] Indicadores permanentes -->
+                <Label fx:id="lblIndicadores" styleClass="indicadores"/>
+                <Label fx:id="lblOrigen" styleClass="origen" text="Datos: —"/>
+                <Label fx:id="lblVariantes" styleClass="origen"/>
+            </VBox>
         </HBox>
     </top>
 
@@ -44,9 +49,11 @@
             <padding><Insets top="12" right="8" bottom="8" left="12"/></padding>
 
             <HBox spacing="8" alignment="CENTER_LEFT">
-                <TextField fx:id="txtBuscar" promptText="Buscar por nombre, código o proveedor…"
+                <TextField fx:id="txtBuscar" promptText="Buscar por código, nombre o proveedor…"
                            HBox.hgrow="ALWAYS"/>
-                <ComboBox fx:id="cmbFiltroEstado" prefWidth="170"/>
+                <!-- [I3] Filtro por tipo, combinado con la búsqueda -->
+                <ComboBox fx:id="cmbFiltroTipo" prefWidth="125"/>
+                <ComboBox fx:id="cmbFiltroEstado" minWidth="175" prefWidth="175"/>
                 <Button text="Limpiar" onAction="#onLimpiarFiltro"/>
             </HBox>
 

@@ -3,7 +3,8 @@
 <!--
   Vista secundaria: formulario para registrar o editar una bebida. [IE 2.2.1, IE 2.6.1]
   Se abre como ventana modal desde PrincipalController.abrirFormulario(...).
-  Los paneles de datos propios se muestran según el tipo elegido.
+  [RF1] El proveedor se elige de la lista o se registra en ese momento.
+  [RF6] Los paneles de datos propios se muestran según el tipo elegido.
 -->
 
 <?import javafx.geometry.Insets?>
@@ -19,14 +20,14 @@
 
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="cl.dsy1102.fonda.controller.FormularioBebidaController"
-      spacing="10" prefWidth="460" styleClass="formulario">
+      spacing="10" prefWidth="480" styleClass="formulario">
     <padding><Insets top="16" right="18" bottom="16" left="18"/></padding>
 
     <Label fx:id="lblTitulo" text="Nueva bebida" styleClass="titulo-seccion"/>
 
     <GridPane hgap="10" vgap="8">
         <columnConstraints>
-            <ColumnConstraints minWidth="120"/>
+            <ColumnConstraints minWidth="130"/>
             <ColumnConstraints hgrow="ALWAYS"/>
         </columnConstraints>
 
@@ -46,9 +47,31 @@
         <ComboBox fx:id="cmbProveedor" maxWidth="Infinity" promptText="Selecciona…"
                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
 
-        <Label text="Tipo *" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
-        <ComboBox fx:id="cmbTipo" maxWidth="Infinity" promptText="Selecciona…"
+        <CheckBox fx:id="chkProveedorNuevo" text="Registrar proveedor nuevo"
                   GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <!-- [RF1] Proveedor nuevo: visible solo si se marca la casilla -->
+    <VBox fx:id="panelProveedorNuevo" spacing="8" styleClass="panel-tipo">
+        <Label text="Proveedor nuevo" styleClass="subtitulo-panel"/>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="Nombre *" minWidth="120"/>
+            <TextField fx:id="txtProveedorNombre" promptText="Máximo 60 caracteres" HBox.hgrow="ALWAYS"/>
+        </HBox>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="Comuna *" minWidth="120"/>
+            <TextField fx:id="txtProveedorComuna" HBox.hgrow="ALWAYS"/>
+        </HBox>
+    </VBox>
+
+    <GridPane hgap="10" vgap="8">
+        <columnConstraints>
+            <ColumnConstraints minWidth="130"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+        <Label text="Tipo *" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="cmbTipo" maxWidth="Infinity" promptText="Selecciona…"
+                  GridPane.rowIndex="0" GridPane.columnIndex="1"/>
     </GridPane>
 
     <VBox fx:id="panelAlcoholica" spacing="8" styleClass="panel-tipo">

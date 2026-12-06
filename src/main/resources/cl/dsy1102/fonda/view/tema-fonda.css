@@ -1,0 +1,44 @@
+/* =====================================================================
+   [I1] Tema acorde al contexto: una fonda de Fiestas Patrias.
+   Azul, blanco y rojo de la bandera sobre fondos crema, como el papel
+   de las fondas. Se carga después de estilos.css y solo reemplaza
+   colores: la estructura no cambia.
+   ===================================================================== */
+
+.raiz {
+    -fx-background-color: #faf7f2;
+}
+
+.encabezado {
+    -fx-background-color: #0b3d91;
+    -fx-border-color: transparent transparent #d52b1e transparent;
+    -fx-border-width: 0 0 4 0;
+}
+
+.subtitulo, .origen {
+    -fx-text-fill: #dbe4f5;
+}
+
+.titulo-seccion {
+    -fx-text-fill: #0b3d91;
+}
+
+.panel-lateral, .panel-tipo {
+    -fx-background-color: #f1ece3;
+}
+
+.boton-principal {
+    -fx-background-color: #0b3d91;
+}
+
+.boton-peligro {
+    -fx-background-color: #d52b1e;
+}
+
+.pie {
+    -fx-background-color: #ece6da;
+}
+
+.table-view .column-header {
+    -fx-background-color: #e6ecf7;
+}

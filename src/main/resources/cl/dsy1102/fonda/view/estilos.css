@@ -1,15 +1,18 @@
-/* Hoja de estilos propia de la Fonda San Belarmino. */
+/* =====================================================================
+   Hoja de estilos propia de la aplicación (RF7).
+   Estructura y estilos neutros. Los colores del contexto (fonda
+   dieciochera) están en tema-fonda.css, que se suma si la variante I1
+   está activa.
+   ===================================================================== */
 
 .raiz {
     -fx-font-size: 13px;
-    -fx-background-color: #faf7f2;
+    -fx-background-color: #f5f5f5;
 }
 
 .encabezado {
-    -fx-background-color: #0b3d91;
+    -fx-background-color: #37474f;
     -fx-padding: 12 16 12 16;
-    -fx-border-color: transparent transparent #d52b1e transparent;
-    -fx-border-width: 0 0 4 0;
 }
 
 .titulo {
@@ -19,13 +22,18 @@
 }
 
 .subtitulo, .origen {
-    -fx-text-fill: #dbe4f5;
+    -fx-text-fill: #cfd8dc;
+}
+
+.indicadores {
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
 }
 
 .titulo-seccion {
     -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: #0b3d91;
 }
 
 .subtitulo-panel {
@@ -33,22 +41,22 @@
 }
 
 .panel-lateral {
-    -fx-background-color: #f1ece3;
+    -fx-background-color: #eceff1;
 }
 
 .panel-tipo {
-    -fx-background-color: #f1ece3;
+    -fx-background-color: #eceff1;
     -fx-background-radius: 6;
     -fx-padding: 10;
 }
 
 .boton-principal {
-    -fx-background-color: #0b3d91;
+    -fx-background-color: #37474f;
     -fx-text-fill: white;
 }
 
 .boton-peligro {
-    -fx-background-color: #d52b1e;
+    -fx-background-color: #c62828;
     -fx-text-fill: white;
 }
 
@@ -58,7 +66,7 @@
 
 .pie {
     -fx-padding: 6 12 10 12;
-    -fx-background-color: #ece6da;
+    -fx-background-color: #e0e0e0;
 }
 
 .mensaje-ok {
@@ -74,4 +82,36 @@
     -fx-border-color: #b3261e;
     -fx-border-width: 1.5;
     -fx-border-radius: 3;
+}
+
+/* ---------------------------------------------------------------------
+   [I2] Estado visible en la tabla: un estilo distinto por estado.
+   PrincipalController.configurarFilasPorEstado() agrega la clase a
+   cada fila. La fila seleccionada conserva el color de selección.
+   --------------------------------------------------------------------- */
+.table-row-cell.fila-en-bodega {
+    -fx-background-color: #fff8e1;
+}
+
+.table-row-cell.fila-en-barra {
+    -fx-background-color: #e8f5e9;
+}
+
+.table-row-cell.fila-agotada {
+    -fx-background-color: #eeeeee;
+}
+
+.table-row-cell.fila-agotada .table-cell {
+    -fx-text-fill: #9e9e9e;
+    -fx-font-style: italic;
+}
+
+.table-row-cell.fila-en-bodega:selected,
+.table-row-cell.fila-en-barra:selected,
+.table-row-cell.fila-agotada:selected {
+    -fx-background-color: -fx-selection-bar;
+}
+
+.table-row-cell.fila-agotada:selected .table-cell {
+    -fx-text-fill: white;
 }

@@ -1,5 +1,6 @@
 package cl.dsy1102.fonda.controller;
 
+import cl.dsy1102.fonda.dao.PersistenciaException;
 import cl.dsy1102.fonda.model.Bebida;
 import cl.dsy1102.fonda.model.BebidaAlcoholica;
 import cl.dsy1102.fonda.model.BebidaSinAlcohol;
@@ -29,7 +30,12 @@ import java.util.Set;
  *  - Recibe datos del controlador principal con configurar(...).
  *  - Valida TODOS los campos antes de crear el objeto y muestra un mensaje
  *    por cada error, indicando qué corregir.
+ *  - Guarda con la acción recibida; si el repositorio rechaza el registro
+ *    (R2, R3, código repetido, BD), muestra el motivo sin cerrar la ventana.
  *  - Devuelve el resultado con getResultado() (null si se canceló).
+ *
+ * [RF1] Permite elegir un proveedor registrado o registrar uno nuevo.
+ * [RF6] Al elegir el tipo, solo se habilitan los datos propios de ese tipo.
  */
 public class FormularioBebidaController {
 
@@ -44,6 +50,10 @@ public class FormularioBebidaController {
     @FXML private TextField txtStock;
     @FXML private ComboBox<String> cmbTipo;
     @FXML private ComboBox<Proveedor> cmbProveedor;
+    @FXML private CheckBox chkProveedorNuevo;
+    @FXML private VBox panelProveedorNuevo;
+    @FXML private TextField txtProveedorNombre;
+    @FXML private TextField txtProveedorComuna;
     @FXML private VBox panelAlcoholica;
     @FXML private TextField txtGrados;
     @FXML private CheckBox chkCertificada;
@@ -56,11 +66,14 @@ public class FormularioBebidaController {
     private Bebida bebidaOriginal;              // null si es una bebida nueva
     private Set<String> codigosUsados = new HashSet<>();
     private Bebida resultado;                   // lo que se devuelve al cerrar
+    private GuardadoBebida accionGuardar;       // la entrega el controlador principal
 
     @FXML
     private void initialize() {
         cmbTipo.getItems().addAll(TIPO_ALCOHOLICA, TIPO_SIN_ALCOHOL);
         cmbTipo.valueProperty().addListener((obs, anterior, tipo) -> mostrarPanelDelTipo(tipo));
+        chkProveedorNuevo.selectedProperty().addListener((obs, anterior, nuevo) -> mostrarPanelProveedor(nuevo));
+        mostrarPanelProveedor(false);
         txtCodigo.setPromptText(Bebida.EJEMPLO_CODIGO);
         chkVentaRestringida.setText("Venta restringida (límite "
                 + ConsumoResponsable.LIMITE_UNIDADES_POR_CLIENTE + " por cliente)");
@@ -71,8 +84,10 @@ public class FormularioBebidaController {
     /**
      * Datos que entrega el controlador principal antes de mostrar la ventana.
      */
-    public void configurar(Bebida bebida, List<Proveedor> proveedores, Set<String> codigosRegistrados) {
+    public void configurar(Bebida bebida, List<Proveedor> proveedores, Set<String> codigosRegistrados,
+                           GuardadoBebida accionGuardar) {
         this.bebidaOriginal = bebida;
+        this.accionGuardar = accionGuardar;
         this.codigosUsados = codigosRegistrados;
         cmbProveedor.getItems().setAll(proveedores);
 
@@ -107,6 +122,17 @@ public class FormularioBebidaController {
         return resultado;
     }
 
+    /** [RF1] Cambia entre elegir un proveedor existente y registrar uno nuevo. */
+    private void mostrarPanelProveedor(boolean nuevo) {
+        cmbProveedor.setDisable(nuevo);
+        panelProveedorNuevo.setVisible(nuevo);
+        panelProveedorNuevo.setManaged(nuevo);
+        if (cmbProveedor.getScene() != null) {
+            cmbProveedor.getScene().getWindow().sizeToScene();
+        }
+    }
+
+    /** [RF6] Solo queda habilitado el panel con los datos propios del tipo elegido. */
     private void mostrarPanelDelTipo(String tipo) {
         boolean alcoholica = TIPO_ALCOHOLICA.equals(tipo);
         boolean sinAlcohol = TIPO_SIN_ALCOHOL.equals(tipo);
@@ -131,10 +157,7 @@ public class FormularioBebidaController {
         String nombre = leerTexto(txtNombre, "Nombre", Bebida.LARGO_MAXIMO_NOMBRE, errores);
         Integer volumen = leerNumero(txtVolumen, "Volumen (ml)", Bebida.VOLUMEN_MIN, Bebida.VOLUMEN_MAX, errores);
         Integer stock = leerNumero(txtStock, "Stock", Bebida.STOCK_MIN, Bebida.STOCK_MAX, errores);
-        Proveedor proveedor = cmbProveedor.getValue();
-        if (proveedor == null) {
-            marcar(cmbProveedor, "Proveedor: selecciona un proveedor de la lista.", errores);
-        }
+        Proveedor proveedor = leerProveedor(errores);
         String tipo = cmbTipo.getValue();
         if (tipo == null) {
             marcar(cmbTipo, "Tipo: selecciona Alcohólica o Sin alcohol.", errores);
@@ -155,13 +178,18 @@ public class FormularioBebidaController {
             return; // no se procesa nada con datos inválidos
         }
 
-        // 2) Construcción del objeto. El modelo vuelve a validar: si algo
-        //    se escapó, llega aquí como ValidacionException.
+        // 2) Construcción del objeto (el modelo vuelve a validar) y guardado
+        //    con la acción del controlador principal. Si algo se rechaza, el
+        //    formulario sigue abierto con lo escrito.
         try {
-            resultado = construir(codigo, nombre, volumen, stock, proveedor, tipo, grados, azucar);
+            Bebida bebida = construir(codigo, nombre, volumen, stock, proveedor, tipo, grados, azucar);
+            accionGuardar.guardar(bebida);
+            resultado = bebida;
             cerrar();
         } catch (ValidacionException e) {
-            lblErrores.setText("Corrige lo siguiente:\n• " + e.getMessage());
+            lblErrores.setText("No se pudo guardar:\n• " + e.getMessage());
+        } catch (PersistenciaException e) {
+            lblErrores.setText("Error en la base de datos:\n• " + e.getMessage());
         }
     }
 
@@ -206,6 +234,34 @@ public class FormularioBebidaController {
             marcar(txtCodigo, "Código: " + codigo + " ya está registrado; usa otro.", errores);
         }
         return codigo;
+    }
+
+    /** [RF1] Proveedor elegido de la lista o proveedor nuevo escrito en el formulario. */
+    private Proveedor leerProveedor(List<String> errores) {
+        if (!chkProveedorNuevo.isSelected()) {
+            Proveedor elegido = cmbProveedor.getValue();
+            if (elegido == null) {
+                marcar(cmbProveedor, "Proveedor: selecciona uno de la lista o marca «Registrar proveedor nuevo».",
+                        errores);
+            }
+            return elegido;
+        }
+        String nombreProveedor = leerTexto(txtProveedorNombre, "Nombre del proveedor",
+                Proveedor.LARGO_MAXIMO_NOMBRE, errores);
+        String comuna = leerTexto(txtProveedorComuna, "Comuna del proveedor", 40, errores);
+        if (nombreProveedor != null) {
+            for (Proveedor existente : cmbProveedor.getItems()) {
+                if (existente.getNombre().equalsIgnoreCase(nombreProveedor)) {
+                    marcar(txtProveedorNombre, "Nombre del proveedor: " + existente.getNombre()
+                            + " ya está registrado; selecciónalo en la lista.", errores);
+                    return null;
+                }
+            }
+        }
+        if (nombreProveedor == null || comuna == null) {
+            return null;
+        }
+        return new Proveedor(nombreProveedor, comuna);
     }
 
     private String leerTexto(TextField campo, String etiqueta, int largoMaximo, List<String> errores) {
@@ -278,7 +334,7 @@ public class FormularioBebidaController {
     private void limpiarErrores() {
         lblErrores.setText("");
         for (Node campo : List.of(txtCodigo, txtNombre, txtVolumen, txtStock, cmbTipo, cmbProveedor,
-                txtGrados, txtAzucar)) {
+                txtProveedorNombre, txtProveedorComuna, txtGrados, txtAzucar)) {
             campo.getStyleClass().remove(ESTILO_ERROR);
         }
     }

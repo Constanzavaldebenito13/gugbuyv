@@ -1,5 +1,6 @@
 package cl.dsy1102.fonda;
 
+import cl.dsy1102.fonda.config.Variantes;
 import cl.dsy1102.fonda.controller.PrincipalController;
 import cl.dsy1102.fonda.dao.BebidaDaoMemoria;
 import cl.dsy1102.fonda.dao.BebidaDaoMySQL;
@@ -28,19 +29,22 @@ import java.io.IOException;
 public class AppFX extends Application {
 
     private static final String VISTA_PRINCIPAL = "/cl/dsy1102/fonda/view/principal.fxml";
+    private static final String ESTILOS = "/cl/dsy1102/fonda/view/estilos.css";
+    private static final String TEMA_FONDA = "/cl/dsy1102/fonda/view/tema-fonda.css";
 
     @Override
     public void start(Stage stage) throws IOException {
         FondaRepository repositorio;
         String origenDatos;
+        Variantes variantes = Variantes.cargar();
 
         // [IE 3.4.1] Cambiar la persistencia es cambiar esta decisión: el
         // repositorio y los controladores no se enteran.
         if (ConexionBD.probarConexion()) {
-            repositorio = new FondaRepository(new BebidaDaoMySQL(), new ProveedorDaoMySQL());
+            repositorio = new FondaRepository(new BebidaDaoMySQL(), new ProveedorDaoMySQL(), variantes);
             origenDatos = "MySQL";
         } else {
-            repositorio = new FondaRepository(new BebidaDaoMemoria(), new ProveedorDaoMemoria());
+            repositorio = new FondaRepository(new BebidaDaoMemoria(), new ProveedorDaoMemoria(), variantes);
             origenDatos = "memoria (sin base de datos)";
             mostrarAviso("Sin conexión a MySQL",
                     "No fue posible conectar con la base de datos.\n"
@@ -64,7 +68,11 @@ public class AppFX extends Application {
         controlador.inicializarDatos(repositorio, origenDatos);
 
         Scene escena = new Scene(raiz);
-        escena.getStylesheets().add(getClass().getResource("/cl/dsy1102/fonda/view/estilos.css").toExternalForm());
+        // RF7: hoja de estilos propia. I1: el tema del contexto se suma encima.
+        escena.getStylesheets().add(getClass().getResource(ESTILOS).toExternalForm());
+        if (variantes.i1Tema()) {
+            escena.getStylesheets().add(getClass().getResource(TEMA_FONDA).toExternalForm());
+        }
         stage.setTitle("Fonda San Belarmino · Gestión de bebidas");
         stage.setScene(escena);
         stage.setMinWidth(980);

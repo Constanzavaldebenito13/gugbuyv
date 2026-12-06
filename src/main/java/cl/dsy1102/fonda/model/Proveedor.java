@@ -11,6 +11,10 @@ import java.util.Objects;
  * referencia a un objeto Proveedor (no solo su id).
  *
  * Datos ficticios (C8): los proveedores no corresponden a empresas reales.
+ *
+ * [RF1] Un proveedor puede registrarse desde el formulario de bebida. Mientras
+ * no se guarda en la base de datos su id es 0 (esNuevo() devuelve true); el
+ * repositorio lo inserta y le asigna el id generado por la BD.
  */
 public class Proveedor {
 
@@ -20,10 +24,23 @@ public class Proveedor {
     private String nombre;
     private String comuna;
 
+    /** Proveedor ya registrado (con id). */
     public Proveedor(int id, String nombre, String comuna) {
         setId(id);
         setNombre(nombre);
         setComuna(comuna);
+    }
+
+    /** [RF1] Proveedor nuevo, todavía sin id: lo asigna la base de datos. */
+    public Proveedor(String nombre, String comuna) {
+        this.id = 0;
+        setNombre(nombre);
+        setComuna(comuna);
+    }
+
+    /** Indica si el proveedor aún no se ha guardado. */
+    public boolean esNuevo() {
+        return id == 0;
     }
 
     public int getId() {
@@ -76,12 +93,15 @@ public class Proveedor {
         if (!(otro instanceof Proveedor proveedor)) {
             return false;
         }
+        if (esNuevo() || proveedor.esNuevo()) {
+            return false; // dos proveedores sin guardar solo son iguales si son el mismo objeto
+        }
         return id == proveedor.id;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return esNuevo() ? System.identityHashCode(this) : Objects.hash(id);
     }
 
     /** El ComboBox muestra el texto de toString(). */
